@@ -1,12 +1,16 @@
 from openai import OpenAI
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
 
 client = OpenAI(
-    base_url="http://localhost:11434/v1",
-    api_key="dummy_key"
+    base_url = os.getenv("BASE_URL"),
+    api_key = os.getenv("API_KEY")
 )
 
 response = client.chat.completions.create(
-    model="qwen3:4b",
+    model=os.getenv("LLM_MODEL"),
     messages=[
         {"role":"user", "content":"Hello LLM!! I'm Shapnesh."}
     ]
