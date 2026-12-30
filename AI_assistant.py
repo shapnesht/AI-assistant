@@ -9,11 +9,17 @@ client = OpenAI(
     api_key = os.getenv("API_KEY")
 )
 
-response = client.chat.completions.create(
-    model=os.getenv("LLM_MODEL"),
-    messages=[
-        {"role":"user", "content":"Hello LLM!! I'm Shapnesh."}
-    ]
-)
+while True:
+    user_input = input("\nUser: ")
+    if user_input.lower() in ["exit", "bye", "quit"]:
+        print("Bye!!")
+        break
+    
+    response = client.chat.completions.create(
+        model=os.getenv("LLM_MODEL"),
+        messages=[
+            {"role":"user", "content":user_input}
+        ]
+    )
 
-print(response.choices[0].message.content)
+    print("Assistant: " + response.choices[0].message.content)
