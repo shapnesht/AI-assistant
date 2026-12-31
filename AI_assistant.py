@@ -11,6 +11,13 @@ client = OpenAI(
 
 messages = []
 
+messages.append(
+    {
+        "role" : "system",
+        "content" : "You should always answer within 20 words and cross question whenever possible."
+    }
+)
+
 while True:
     user_input = input("\nUser: ")
     if user_input.lower() in ["exit", "bye", "quit"]:
