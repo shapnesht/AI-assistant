@@ -67,17 +67,17 @@ while True:
                     "content" : str(result)
                 }
             )
-        else:
-            fallback = "Sorry, We couldn't finish it within max step limit."
-            messages.append(
-                {
-                    "role" : "assistant",
-                    "content" : fallback
-                }
-            )
-            print("Assistant: " + fallback)
-            continue
-    
+    else:
+        fallback = "Sorry, We couldn't finish it within max step limit."
+        messages.append(
+            {
+                "role" : "assistant",
+                "content" : fallback
+            }
+        )
+        print("Assistant: " + fallback)
+        continue
+            
     response_message = msg.content
     messages.append(
         {
