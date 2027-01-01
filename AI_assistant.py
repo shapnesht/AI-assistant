@@ -23,9 +23,9 @@ messages.append(
 )
 
 while True:
-    user_input = input("\nUser: ")
+    user_input = input("\n👦User: ")
     if user_input.lower() in ["exit", "bye", "quit"]:
-        print("Bye!!")
+        print("🤖Bye!!")
         break
     
     messages.append(
@@ -67,7 +67,7 @@ while True:
                 "content" : fallback
             }
         )
-        print("Assistant: " + fallback)
+        print("🤖Assistant: " + fallback)
         continue
             
     response_message = msg.content or ""
@@ -78,4 +78,4 @@ while True:
         }
     )
     
-    print("Assistant: " + response_message)
+    print("🤖Assistant: " + response_message)
