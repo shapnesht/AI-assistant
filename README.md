@@ -9,7 +9,9 @@ It uses the official `openai` Python package, pointed at Ollama's OpenAI-compati
 - Interactive chat in the terminal
 - Conversation history, kept until you exit
 - Short answers: the system prompt asks for 20 words or fewer
-- Tool calling: the model can ask for the current date and time
+- Tool calling: the model can get the current time, your city and the weather
+- Tool chaining: the model can use one tool's result to call another
+- Optional debug log of every tool call
 - Server, key and model set through environment variables
 
 ## How it works
@@ -24,15 +26,30 @@ flowchart TD
     AddUser --> Ask[Send history and tools to the model]
     Ask --> Tool{Tool calls in the reply?}
     Tool -- No --> Save[Add the reply to history]
-    Tool -- Yes --> AddCall[Add the tool call message to history]
-    AddCall --> Run[Run each tool and<br>add its result to history]
-    Run --> Again[Send history to the model again]
-    Again --> Save
+    Tool -- Yes --> Run[Add the request to history,<br>run each tool and add its result]
+    Run --> Limit{3 requests made<br>for this message?}
+    Limit -- No --> Ask
+    Limit -- Yes --> Fallback[Use the fallback message]
+    Fallback --> Save
     Save --> Print[/Print the reply/]
     Print --> Input
 ```
 
-Each message gets one round of tool calls. The second request doesn't offer the tools.
+Each message allows up to 3 requests to the model, set by `MAX_STEPS`. If the third reply still asks for tools, the assistant says it couldn't finish.
+
+For example, "What's the weather where I am?" takes three requests: find the city, get its weather, then answer.
+
+## Tools
+
+| Tool | What it does | External service |
+| --- | --- | --- |
+| `get_current_time` | Returns the local date and time | None |
+| `get_current_city` | Estimates your city from your IP address | [ip-api.com](http://ip-api.com), over plain HTTP |
+| `get_current_weather` | Returns the weather for a city | [wttr.in](https://wttr.in) |
+
+The city and weather tools need an internet connection. The model can run locally, but these tools send your IP address or the city name to the services above.
+
+If a tool fails, the error is returned to the model as the tool's result.
 
 ## Requirements
 
@@ -63,7 +80,7 @@ Each message gets one round of tool calls. The second request doesn't offer the 
 3. Install the dependencies:
 
    ```sh
-   pip install openai python-dotenv
+   pip install openai python-dotenv requests
    ```
 
 4. Create your `.env` file from the example:
@@ -89,6 +106,7 @@ Set these in `.env`, which Git ignores:
 | `BASE_URL` | `http://localhost:11434/v1` | Address of the model server |
 | `API_KEY` | `dummy_key` | The client requires a value. Ollama ignores it |
 | `LLM_MODEL` | `qwen3:4b` | Name of the model to use |
+| `DEBUG` | `True` | Shows tool calls and results. Only the exact value `True` turns it on |
 
 The system prompt is set in [AI_assistant.py](AI_assistant.py).
 
@@ -97,7 +115,8 @@ The system prompt is set in [AI_assistant.py](AI_assistant.py).
 | File | Purpose |
 | --- | --- |
 | [AI_assistant.py](AI_assistant.py) | Chat loop and tool call handling |
-| [tools.py](tools.py) | Tool functions and their descriptions |
+| [tools.py](tools.py) | Tool functions, their descriptions and `run_tool` |
+| [Utilities/utilities.py](Utilities/utilities.py) | Debug logging |
 | [.env.example](.env.example) | Template for `.env` |
 
 ## Adding a tool
@@ -116,5 +135,6 @@ The result is converted to text before it goes back to the model.
 | --- | --- |
 | Connection error | Check that Ollama is running. Start it with `ollama serve` |
 | Model not found | Run `ollama pull` with the name in `LLM_MODEL` |
-| `No module named 'openai'` or `'dotenv'` | Activate the virtual environment, then install the dependencies |
-| Error about a missing API key or model | Check that `.env` exists and sets all three variables |
+| `No module named 'openai'`, `'dotenv'` or `'requests'` | Activate the virtual environment, then install the dependencies |
+| Error about a missing API key or model | Check that `.env` exists and sets `BASE_URL`, `API_KEY` and `LLM_MODEL` |
+| City or weather doesn't work | Check your internet connection, and set `DEBUG=True` to see the error |
