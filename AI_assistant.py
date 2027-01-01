@@ -1,8 +1,7 @@
-import json
-
 from openai import OpenAI
 from dotenv import load_dotenv
-from tools import TOOLS, FUNCTION_NAME_TO_FUNCTION_MAP
+from tools import TOOLS, run_tool
+from Utilities.utilities import Log
 import os
 
 load_dotenv()
@@ -48,18 +47,11 @@ while True:
         if not msg.tool_calls:
             break
         
+        Log(f"Step {steps+1}: model requested {len(msg.tool_calls)} tool calls.")
+        
         messages.append(msg)
-        for tool_call in msg.tool_calls:
-            function_name = tool_call.function.name
-            function_args = {}
-            
-            try:
-                function_args = json.loads(tool_call.function.arguments or "{}")
-                fn = FUNCTION_NAME_TO_FUNCTION_MAP[function_name]
-                result = fn(**function_args)
-            except Exception as e:
-                result = f"Error while running {function_name}: {e}"
-            
+        for tool_call in msg.tool_calls:            
+            result = run_tool(tool_call)
             messages.append(
                 {
                     "role" : "tool",
@@ -78,7 +70,7 @@ while True:
         print("Assistant: " + fallback)
         continue
             
-    response_message = msg.content
+    response_message = msg.content or ""
     messages.append(
         {
             "role":"assistant", 
